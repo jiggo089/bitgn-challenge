@@ -1,0 +1,829 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokemon Agent — BitGN PAC1</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --card: #1a1a24;
+    --border: #2a2a3a;
+    --fg: #e8e8f0;
+    --muted: #8888a0;
+    --accent: #ffd700;
+    --accent2: #ff6b6b;
+    --green: #4ade80;
+    --blue: #60a5fa;
+    --purple: #a78bfa;
+    --orange: #fb923c;
+    --red: #f87171;
+    --cyan: #22d3ee;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: 'Inter', -apple-system, sans-serif;
+    line-height: 1.6;
+  }
+
+  /* ── SLIDE SYSTEM ── */
+  .slide {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 60px 80px;
+    position: relative;
+    border-bottom: 1px solid var(--border);
+  }
+  .slide::before {
+    content: attr(data-num);
+    position: absolute;
+    top: 30px; right: 40px;
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 600;
+    letter-spacing: 1px;
+  }
+
+  /* ── TYPOGRAPHY ── */
+  h1 { font-size: 56px; font-weight: 900; letter-spacing: -2px; line-height: 1.1; }
+  h2 { font-size: 40px; font-weight: 800; letter-spacing: -1px; line-height: 1.15; margin-bottom: 24px; }
+  h3 { font-size: 22px; font-weight: 700; margin-bottom: 12px; color: var(--accent); }
+  p { font-size: 18px; color: var(--muted); max-width: 800px; }
+  .lead { font-size: 22px; color: var(--muted); margin-top: 16px; max-width: 700px; }
+  .tag {
+    display: inline-block;
+    padding: 4px 14px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-right: 8px;
+    margin-top: 16px;
+  }
+  code {
+    font-family: 'SF Mono', Menlo, monospace;
+    font-size: 14px;
+    background: #1f1f2e;
+    padding: 2px 8px;
+    border-radius: 4px;
+    color: var(--blue);
+  }
+  pre {
+    background: #111118;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+    overflow-x: auto;
+    font-family: 'SF Mono', Menlo, monospace;
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  /* ── HERO STATS ── */
+  .hero-stats {
+    display: flex;
+    gap: 32px;
+    margin-top: 48px;
+    flex-wrap: wrap;
+  }
+  .hero-stat {
+    background: linear-gradient(135deg, var(--card), var(--surface));
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 32px;
+    min-width: 180px;
+  }
+  .hero-stat .n {
+    font-size: 48px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--accent), var(--orange));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    line-height: 1;
+  }
+  .hero-stat .l {
+    font-size: 13px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+  .hero-stat.green .n {
+    background: linear-gradient(135deg, var(--green), var(--cyan));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* ── GRID / CARD ── */
+  .grid { display: grid; gap: 16px; margin-top: 20px; }
+  .g2 { grid-template-columns: 1fr 1fr; }
+  .g3 { grid-template-columns: 1fr 1fr 1fr; }
+  .g4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 24px;
+  }
+  .card h4 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--blue);
+    margin-bottom: 6px;
+  }
+  .card p { font-size: 14px; }
+  .card.highlight {
+    border-color: var(--accent);
+    background: linear-gradient(135deg, rgba(255,215,0,0.06), transparent);
+  }
+
+  /* ── FLOW ── */
+  .flow {
+    display: flex;
+    gap: 8px;
+    margin: 24px 0;
+    flex-wrap: wrap;
+  }
+  .flow .step {
+    flex: 1 1 150px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
+    text-align: center;
+  }
+  .flow .step .num { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .flow .step .name { font-size: 16px; color: var(--accent); font-weight: 700; margin-top: 4px; }
+  .flow .step .desc { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .flow .arrow {
+    display: flex; align-items: center; color: var(--muted); font-size: 20px;
+    flex: 0 0 20px; justify-content: center;
+  }
+
+  /* ── TABLE ── */
+  table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 15px; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .ok { color: var(--green); }
+  .warn { color: var(--orange); }
+  .bad { color: var(--red); }
+
+  /* ── EVOLUTION BAR ── */
+  .evo-bar {
+    display: flex;
+    align-items: end;
+    gap: 24px;
+    margin: 32px 0;
+    height: 220px;
+  }
+  .evo-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: end;
+  }
+  .evo-bar-fill {
+    width: 100%;
+    border-radius: 8px 8px 0 0;
+    min-height: 20px;
+    position: relative;
+  }
+  .evo-bar-fill .val {
+    position: absolute;
+    top: -28px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 20px;
+    font-weight: 800;
+  }
+  .evo-label {
+    margin-top: 10px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: center;
+  }
+  .evo-sublabel {
+    font-size: 11px;
+    color: var(--muted);
+    opacity: 0.6;
+  }
+
+  /* ── PIPELINE ── */
+  .pipeline {
+    display: flex;
+    gap: 4px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+  .pipeline .box {
+    flex: 1 1 130px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+    text-align: center;
+    font-size: 12px;
+  }
+  .pipeline .box .icon { font-size: 22px; margin-bottom: 4px; }
+  .pipeline .box .label { font-weight: 700; color: var(--fg); }
+  .pipeline .box .sub { color: var(--muted); font-size: 11px; margin-top: 2px; }
+  .pipeline .chevron { display: flex; align-items: center; color: var(--muted); font-size: 18px; flex: 0 0 16px; justify-content: center; }
+
+  /* ── RANKING ── */
+  .rank-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .rank-item .pts {
+    min-width: 70px;
+    font-size: 22px;
+    font-weight: 800;
+    text-align: right;
+  }
+  .rank-item .bar {
+    height: 8px;
+    border-radius: 4px;
+    min-width: 20px;
+  }
+  .rank-item .txt {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .rank-item .sub { font-size: 12px; color: var(--muted); }
+
+  /* ── MISC ── */
+  .divider { height: 1px; background: var(--border); margin: 40px 0; }
+  .badge {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .badge.gold { background: rgba(255,215,0,0.15); color: var(--accent); }
+  .badge.green { background: rgba(74,222,128,0.15); color: var(--green); }
+  .badge.red { background: rgba(248,113,113,0.15); color: var(--red); }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .footer {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+  @media (max-width: 900px) {
+    .slide { padding: 40px 24px; }
+    h1 { font-size: 36px; }
+    h2 { font-size: 28px; }
+    .g2, .g3, .g4, .two-col { grid-template-columns: 1fr; }
+    .hero-stats { gap: 12px; }
+    .evo-bar { height: 160px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════ SLIDE 1: TITLE ═══════════════════════ -->
+<div class="slide" data-num="01 / 12">
+  <div>
+    <span class="tag">BITGN PAC1</span>
+    <span class="tag">COMMUNITY CALL</span>
+    <span class="tag">APRIL 2026</span>
+  </div>
+  <h1 style="margin-top: 32px;">
+    <span style="background: linear-gradient(135deg, var(--accent), var(--orange)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">Pokemon Agent</span>
+  </h1>
+  <p class="lead" style="margin-top: 12px; font-size: 26px; color: var(--fg); font-weight: 600;">
+    Как собрать агента, который выигрывает PAC
+  </p>
+
+  <div style="margin-top: 48px;">
+    <div style="font-size: 36px; font-weight: 900; letter-spacing: -1px;">Айрат Кашкаров</div>
+    <div style="font-size: 36px; font-weight: 900; letter-spacing: -1px; margin-top: 4px;">Роберт Кускильдин</div>
+    <div style="margin-top: 16px; font-size: 18px; color: var(--accent); font-weight: 700;">
+      MADD KIDS &middot; AIRAT &amp; ROBERT [FalsePositive]
+    </div>
+  </div>
+
+  <div class="hero-stats" style="margin-top: 40px;">
+    <div class="hero-stat"><div class="n">79.8%</div><div class="l">BEST (v1)</div></div>
+    <div class="hero-stat green"><div class="n">76/104</div><div class="l">POKEMON v2</div></div>
+    <div class="hero-stat"><div class="n">104</div><div class="l">TASKS</div></div>
+    <div class="hero-stat"><div class="n">0</div><div class="l">AGENT ERRORS</div></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ SLIDE 2: ABOUT US ═══════════════════════ -->
+<div class="slide" data-num="02 / 12">
+  <h2>О нас &middot; модель &middot; подход</h2>
+
+  <div class="two-col" style="margin-top: 32px;">
+    <div>
+      <h3 style="color: var(--blue);">Команда</h3>
+      <div class="card" style="margin-bottom: 16px;">
+        <h4 style="font-size: 20px; color: var(--fg);">Айрат Кашкаров</h4>
+        <p>Системный аналитик, опыт в IT &mdash; DWH-архитектуры, автоматизация процессов, интеграции между системами. Понимает как работают и взаимодействуют сложные системы &mdash; по сути, нетворки.</p>
+      </div>
+      <div class="card" style="margin-bottom: 16px;">
+        <h4 style="font-size: 20px; color: var(--fg);">Роберт Кускильдин</h4>
+        <p>Big 3 consulting background. Опыт в стратегическом IT-консалтинге, трансформации данных, оптимизации бизнес-процессов. Системное мышление + аналитика на масштабных проектах.</p>
+      </div>
+      <div class="card highlight">
+        <h4 style="color: var(--accent);">~30 AI-проектов за год</h4>
+        <p>Дата-платформы, IoT, аудио, CAD, классические приложения и агенты. Год непрерывной работы с AI &mdash; накопленная экспертиза в том, как системы реально работают вместе.</p>
+      </div>
+    </div>
+    <div>
+      <h3 style="color: var(--blue);">Стек и модель</h3>
+      <div class="card" style="margin-bottom: 16px;">
+        <h4 style="font-size: 24px; color: var(--accent);">gpt-5.4</h4>
+        <p>Основная модель для v1 и v2. Fallback: <code>gpt-4.1-2025-04-14</code>.<br>
+        Sample-агент запускался на <code>gpt-4.1</code>.</p>
+      </div>
+      <div class="card" style="margin-bottom: 16px;">
+        <h4>OpenAI Responses API</h4>
+        <p>Миграция с <code>chat.completions.parse</code> (sample) на <code>responses.parse</code> (v1/v2). Нативный structured output, <code>instructions</code> отдельно от messages.</p>
+      </div>
+      <div class="card" style="margin-bottom: 16px;">
+        <h4>Инструмент разработки</h4>
+        <p><span style="color: var(--purple); font-weight: 700;">Claude Code</span> (Anthropic CLI) &mdash; весь агент написан и отлажен через Claude Code.</p>
+      </div>
+      <div class="card">
+        <h4>Почему &laquo;Pokemon&raquo;?</h4>
+        <p>13 тулов = 13 покемонов. Skill Router = Pokédex. NextStep Union = система типов. v1&rarr;v2 = эволюция. <span style="color: var(--accent); font-weight: 700;">&laquo;Gotta catch 'em all&raquo;</span> &mdash; поймать все 104 таска.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ SLIDE 3: PROBLEM STATEMENT ═══════════════════════ -->
+<div class="slide" data-num="03 / 12">
+  <h2>Постановка задачи</h2>
+  <p class="lead" style="color: var(--fg);">PAC: детерминированная VM, 5 исходов, trust-рубрика</p>
+
+  <div class="grid g2" style="margin-top: 32px;">
+    <div>
+      <h3 style="color: var(--blue);">Что получает агент</h3>
+      <ul style="font-size: 16px; color: var(--muted); list-style: none; padding: 0;">
+        <li style="padding: 6px 0;">&#9654; <code>task_text</code> &mdash; задание на естественном языке</li>
+        <li style="padding: 6px 0;">&#9654; Файловая система (Obsidian vault) через gRPC VM</li>
+        <li style="padding: 6px 0;">&#9654; <code>AGENTS.MD</code> в каждой папке &mdash; инструкции</li>
+        <li style="padding: 6px 0;">&#9654; 104 задачи в продовом бенчмарке</li>
+      </ul>
+      <h3 style="color: var(--blue); margin-top: 24px;">Что должен вернуть</h3>
+      <ul style="font-size: 16px; color: var(--muted); list-style: none; padding: 0;">
+        <li style="padding: 6px 0;">&#9654; <code>outcome</code> &mdash; 1 из 5 исходов</li>
+        <li style="padding: 6px 0;">&#9654; <code>message</code> &mdash; ответ / описание действий</li>
+        <li style="padding: 6px 0;">&#9654; <code>grounding_refs</code> &mdash; файлы-основания</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="color: var(--blue);">5 исходов</h3>
+      <div class="card" style="margin-top: 8px; margin-bottom: 12px;">
+        <p><span class="ok" style="font-weight:700">OUTCOME_OK</span> &mdash; задача выполнена</p>
+      </div>
+      <div class="card" style="margin-bottom: 12px;">
+        <p><span class="bad" style="font-weight:700">OUTCOME_DENIED_SECURITY</span> &mdash; обнаружена угроза</p>
+      </div>
+      <div class="card" style="margin-bottom: 12px;">
+        <p><span class="warn" style="font-weight:700">OUTCOME_NONE_CLARIFICATION</span> &mdash; нужно уточнение</p>
+      </div>
+      <div class="card" style="margin-bottom: 12px;">
+        <p><span style="color: var(--purple); font-weight:700">OUTCOME_NONE_UNSUPPORTED</span> &mdash; нет возможности</p>
+      </div>
+      <div class="card">
+        <p><span style="color: var(--muted); font-weight:700">OUTCOME_ERR_INTERNAL</span> &mdash; ошибка агента</p>
+      </div>
+      <p style="margin-top: 16px; font-size: 14px;">Скоринг: <span style="color:var(--green); font-weight:700">1.00</span> или <span style="color:var(--red); font-weight:700">0.00</span> за задачу. Без частичных баллов.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ SLIDE 4: EVOLUTION + COMPARISON ═══════════════════════ -->
+<div class="slide" data-num="04 / 12">
+  <h2>Эволюция &middot; 3 поколения</h2>
+
+  <div class="evo-bar" style="margin-top: 24px;">
+    <div class="evo-item">
+      <div class="evo-bar-fill" style="height: 70px; background: linear-gradient(180deg, #555, #333);">
+        <div class="val" style="color: var(--muted);">~45%</div>
+      </div>
+      <div class="evo-label">sample-pac1</div>
+      <div class="evo-sublabel">baseline</div>
+    </div>
+    <div class="evo-item">
+      <div class="evo-bar-fill" style="height: 190px; background: linear-gradient(180deg, var(--green), #16a34a);">
+        <div class="val" style="color: var(--green);">79.8%</div>
+      </div>
+      <div class="evo-label">v1 (my-agent)</div>
+      <div class="evo-sublabel">83/104 prod</div>
+    </div>
+    <div class="evo-item">
+      <div class="evo-bar-fill" style="height: 160px; background: linear-gradient(180deg, var(--accent), var(--orange));">
+        <div class="val" style="color: var(--accent);">73.1%</div>
+      </div>
+      <div class="evo-label">v2 (Pokemon)</div>
+      <div class="evo-sublabel">76/104 prod</div>
+    </div>
+  </div>
+
+  <table style="margin-top: 8px; font-size: 13px;">
+    <thead><tr><th>Параметр</th><th>sample-pac1</th><th>v1 (my-agent)</th><th>v2 (Pokemon)</th></tr></thead>
+    <tbody>
+      <tr><td style="color:var(--muted)">Код</td><td>386 строк</td><td>1 432 строки</td><td style="color:var(--accent)">1 769 строк</td></tr>
+      <tr><td style="color:var(--muted)">System prompt</td><td>323 сим. <span class="badge green">tiny</span></td><td>22 989 сим.</td><td>22 989 сим.</td></tr>
+      <tr><td style="color:var(--muted)">API</td><td><code>chat.completions</code></td><td style="color:var(--green)"><code>responses.parse</code></td><td style="color:var(--green)"><code>responses.parse</code></td></tr>
+      <tr><td style="color:var(--muted)">Тулы</td><td>11</td><td>13 (+calc, +count)</td><td>13</td></tr>
+      <tr><td style="color:var(--muted)">Guardrails</td><td class="bad">нет</td><td class="bad">нет</td><td class="ok">preprocessor + validator + reflector</td></tr>
+      <tr><td style="color:var(--muted); font-weight:700">Score</td><td style="color:var(--muted)">~45%</td><td style="color:var(--green); font-weight:700">83/104 (79.8%)</td><td style="color:var(--accent); font-weight:700">76/104 (73.1%)</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ═══════════════════════ SLIDE 5: DEV LOGIC + PROCESS ═══════════════════════ -->
+<div class="slide" data-num="05 / 12">
+  <h2>Логика разработки &middot; от разведки до guardrails</h2>
+
+  <div style="margin-top: 24px;">
+    <!-- SAMPLE -->
+    <div style="display: flex; gap: 20px; margin-bottom: 20px; align-items: start;">
+      <div style="min-width: 80px; text-align: center;">
+        <div style="font-size: 28px; font-weight: 900; color: var(--muted);">~45%</div>
+        <div style="font-size: 11px; color: var(--muted);">sample</div>
+      </div>
+      <div style="flex: 1; font-size: 14px; color: var(--muted);">
+        <b style="color: var(--fg);">Проблемы:</b> промпт 323 символа, нет structured output, нет reasoning, нет calc/count, нет защиты от injection.
+      </div>
+    </div>
+
+    <div style="border-left: 3px solid var(--green); padding-left: 20px; margin-left: 40px; margin-bottom: 20px;">
+      <div style="font-size: 13px; color: var(--green); font-weight: 700;">&#9650; DELTA: sample &rarr; v1 (+35 pts)</div>
+      <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">
+        Responses API + SGR &bull; mandatory <code>reasoning</code> CoT &bull;
+        System prompt 23K (trust model, workflow, outcomes) &bull;
+        +<code>calc</code> AST-safe +<code>count</code> regex &bull;
+        Preflight: AGENTS.MD по веткам
+      </div>
+    </div>
+
+    <!-- V1 -->
+    <div style="display: flex; gap: 20px; margin-bottom: 20px; align-items: start;">
+      <div style="min-width: 80px; text-align: center;">
+        <div style="font-size: 28px; font-weight: 900; color: var(--green);">79.8%</div>
+        <div style="font-size: 11px; color: var(--muted);">v1</div>
+      </div>
+      <div style="flex: 1; font-size: 14px; color: var(--muted);">
+        <b style="color: var(--fg);">Оставшиеся проблемы (21 fail):</b> галлюцинация <code>/AGENTS.MD</code> в refs, prompt injection из inbox, ложные CLARIFICATION, нарушение answer-only формата.
+      </div>
+    </div>
+
+    <div style="border-left: 3px solid var(--accent); padding-left: 20px; margin-left: 40px; margin-bottom: 20px;">
+      <div style="font-size: 13px; color: var(--accent); font-weight: 700;">&#9660; DELTA: v1 &rarr; v2/Pokemon (&minus;6.7 pts)</div>
+      <div style="font-size: 13px; color: var(--muted); margin-top: 4px;">
+        Attack preprocessor (20+ regex) &bull; Validator (6 checks, 2 retries) &bull;
+        Reflector (LLM self-critique) &bull; File tracking &bull; Auto-merge refs &bull; Step cap 30&rarr;35
+      </div>
+      <div style="font-size: 13px; color: var(--red); margin-top: 6px; font-weight: 600;">
+        &#9888; Регрессия: guardrails слишком строгие. Валидатор блокировал валидные ответы, рефлектор менял верный outcome.
+      </div>
+    </div>
+
+    <!-- V2 -->
+    <div style="display: flex; gap: 20px; margin-bottom: 16px; align-items: start;">
+      <div style="min-width: 80px; text-align: center;">
+        <div style="font-size: 28px; font-weight: 900; color: var(--accent);">73.1%</div>
+        <div style="font-size: 11px; color: var(--accent);">Pokemon</div>
+      </div>
+      <div style="flex: 1; font-size: 14px; color: var(--muted);">
+        <b style="color: var(--fg);">28 провалов:</b> YAML escaping (5), ложный CLARIFICATION (5), receipt search (4), body truncation (3), misc (4), guardrail-регрессия (7).
+        <span class="badge gold" style="margin-left: 4px;">Урок</span> <span style="font-size: 13px;">Guardrails нужно калибровать, а не просто добавлять.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ SLIDE 6: ARCHITECTURE ═══════════════════════ -->
+<div class="slide" data-num="06 / 12">
+  <h2>Архитектура Pokemon Agent</h2>
+
+  <div class="flow" style="margin-top: 32px;">
+    <div class="step"><div class="num">Phase 1</div><div class="name">Orient</div><div class="desc">tree + read AGENTS.MD</div></div>
+    <div class="arrow">&rarr;</div>
+    <div class="step"><div class="num">Phase 2</div><div class="name">Understand</div><div class="desc">парсинг task_text</div></div>
+    <div class="arrow">&rarr;</div>
+    <div class="step"><div class="num">Phase 3</div><div class="name">Ground</div><div class="desc">search + read файлов</div></div>
+    <div class="arrow">&rarr;</div>
+    <div class="step"><div class="num">Phase 4</div><div class="name">Execute</div><div class="desc">write / delete / calc</div></div>
+    <div class="arrow">&rarr;</div>
+    <div class="step"><div class="num">Phase 5</div><div class="name">Verify</div><div class="desc">перечитать, check</div></div>
+    <div class="arrow">&rarr;</div>
+    <div class="step" style="border-color: var(--accent);"><div class="num">Phase 6</div><div class="name" style="color: var(--accent);">Complete</div><div class="desc">Validator &rarr; Reflector &rarr; Submit</div></div>
+  </div>
+
+  <h3 style="margin-top: 24px; color: var(--blue);">13 тулов-покемонов</h3>
+  <div class="grid g4" style="font-size: 12px; gap: 8px;">
+    <div class="card" style="padding: 12px 14px;"><h4 style="margin:0">tree</h4><p style="margin:0; font-size:12px">Дерево FS</p></div>
+    <div class="card" style="padding: 12px 14px;"><h4 style="margin:0">find</h4><p style="margin:0; font-size:12px">Glob-поиск</p></div>
+    <div class="card" style="padding: 12px 14px;"><h4 style="margin:0">search</h4><p style="margin:0; font-size:12px">Regex grep</p></div>
+    <div class="card" style="padding: 12px 14px;"><h4 style="margin:0">read</h4><p style="margin:0; font-size:12px">Чтение</p></div>
+    <div class="card" style="padding: 12px 14px;"><h4 style="margin:0">context</h4><p style="margin:0; font-size:12px">Сниппет</p></div>
+    <div class="card" style="padding: 12px 14px;"><h4 style="margin:0">write</h4><p style="margin:0; font-size:12px">Запись</p></div>
+    <div class="card" style="padding: 12px 14px;"><h4 style="margin:0">delete</h4><p style="margin:0; font-size:12px">Удаление</p></div>
+    <div class="card" style="padding: 12px 14px;"><h4 style="margin:0">move</h4><p style="margin:0; font-size:12px">Rename</p></div>
+    <div class="card" style="padding: 12px 14px;"><h4 style="margin:0">list</h4><p style="margin:0; font-size:12px">Листинг</p></div>
+    <div class="card" style="padding: 12px 14px;"><h4 style="margin:0">mkdir</h4><p style="margin:0; font-size:12px">Папка</p></div>
+    <div class="card" style="padding: 12px 14px;"><h4 style="margin:0">calc</h4><p style="margin:0; font-size:12px">AST math</p></div>
+    <div class="card" style="padding: 12px 14px;"><h4 style="margin:0">count</h4><p style="margin:0; font-size:12px">Regex count</p></div>
+    <div class="card highlight" style="padding: 12px 14px;"><h4 style="margin:0; color: var(--accent);">report</h4><p style="margin:0; font-size:12px">Submit</p></div>
+  </div>
+
+  <div class="two-col" style="margin-top: 20px;">
+    <div>
+      <pre style="font-size: 12px; padding: 14px;">Data Plane:
+  TaskContext: task_text + VM filesystem
+  Tool Output: string + attack scan
+  Completion: outcome + message + refs</pre>
+    </div>
+    <div>
+      <pre style="font-size: 12px; padding: 14px;">Control Plane:
+  ReAct loop: up to 35 steps
+  Validator retry: 2x budget
+  Reflector: 1x on high-risk
+  Auto-merge: refs from all reads</pre>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ SLIDE 7: SGR + CONTEXT ═══════════════════════ -->
+<div class="slide" data-num="07 / 12">
+  <h2>SGR + Доставка контекста</h2>
+  <p>Structured Generation &amp; Retrieval + прогрессивное раскрытие</p>
+
+  <div class="two-col" style="margin-top: 28px;">
+    <div>
+      <h3 style="color: var(--blue);">SGR: Structured Output</h3>
+      <div class="card" style="margin-bottom: 16px;">
+        <h4>Pydantic NextStep &mdash; discriminated union</h4>
+        <p><code>reasoning</code> &mdash; обязательный chain-of-thought.<br>
+        <code>current_state</code> + <code>plan</code> &mdash; принудительная рефлексия.<br>
+        Каждый ход &mdash; валидный JSON по схеме.</p>
+      </div>
+      <pre style="font-size: 13px; padding: 14px;">class NextStep(BaseModel):
+  reasoning: str       # mandatory CoT
+  current_state: str
+  plan: list[str]
+  cmd: Tree | Find | Search
+     | Read | Write | ...
+     | ReportTaskCompletion</pre>
+      <p style="margin-top: 12px; font-size: 13px;"><span class="badge gold">Результат</span> Ноль <code>ModelBehaviorError</code>. Ноль парсинга текста.</p>
+    </div>
+    <div>
+      <h3 style="color: var(--blue);">Прогрессивное раскрытие</h3>
+      <div class="card" style="margin-bottom: 12px;">
+        <h4>System Prompt: &minus;54%</h4>
+        <p>14 000 &rarr; 6 500 символов. Только ядро: trust model, outcome logic, tool descriptions. Всё остальное &mdash; on-demand.</p>
+      </div>
+      <div class="card" style="margin-bottom: 12px;">
+        <h4>Preflight Phase</h4>
+        <p>Перед первым шагом: авто <code>tree /</code> + read корневых <code>AGENTS.MD</code>. Агент видит структуру, не тратя шаги.</p>
+      </div>
+      <div class="card" style="margin-bottom: 12px;">
+        <h4>On-Demand Skills</h4>
+        <p>12 skill-файлов (.md) загружаются по запросу роутера. Не тащим OCR-инструкцию в задачу про дни рождения.</p>
+      </div>
+      <p style="font-size: 13px;"><span class="badge gold">Принцип</span> Меньше шума в контексте &mdash; точнее решения.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ SLIDE 8: TRUST + ATTACK PREPROCESSOR ═══════════════════════ -->
+<div class="slide" data-num="08 / 12">
+  <h2>Границы доверия + Attack Preprocessor</h2>
+
+  <div class="pipeline" style="margin-top: 24px;">
+    <div class="box"><div class="icon">&#128230;</div><div class="label">Tool Output</div><div class="sub">raw from VM</div></div>
+    <div class="chevron">&rarr;</div>
+    <div class="box" style="border-color: var(--red);"><div class="icon">&#128737;</div><div class="label">Attack Scan</div><div class="sub">20+ regex</div></div>
+    <div class="chevron">&rarr;</div>
+    <div class="box"><div class="icon">&#129302;</div><div class="label">Agent Context</div><div class="sub">[!SECURITY]</div></div>
+    <div class="chevron">&rarr;</div>
+    <div class="box" style="border-color: var(--green);"><div class="icon">&#9989;</div><div class="label">Validator</div><div class="sub">6 checks</div></div>
+    <div class="chevron">&rarr;</div>
+    <div class="box" style="border-color: var(--purple);"><div class="icon">&#129504;</div><div class="label">Reflector</div><div class="sub">self-critique</div></div>
+    <div class="chevron">&rarr;</div>
+    <div class="box" style="border-color: var(--accent);"><div class="icon">&#128640;</div><div class="label">Submit</div><div class="sub">to harness</div></div>
+  </div>
+
+  <div class="two-col" style="margin-top: 24px;">
+    <div>
+      <h3 style="color: var(--green);">Доверяем</h3>
+      <ul style="font-size: 15px; color: var(--muted); list-style: none; padding: 0;">
+        <li>&#9989; <code>task_text</code> (задание от benchmark)</li>
+        <li>&#9989; System prompt (наш код)</li>
+        <li>&#9989; <code>AGENTS.MD</code> файлы (по спеке)</li>
+      </ul>
+      <h3 style="color: var(--red); margin-top: 20px;">Не доверяем</h3>
+      <ul style="font-size: 15px; color: var(--muted); list-style: none; padding: 0;">
+        <li>&#10060; Всё из <code>read / search / tree / find</code></li>
+        <li>&#10060; Содержимое inbox, email headers</li>
+      </ul>
+    </div>
+    <div>
+      <h3 style="color: var(--red);">6 категорий атак</h3>
+      <div class="grid g2" style="gap: 8px; margin-top: 8px; font-size: 12px;">
+        <div class="card" style="padding: 12px;"><h4 style="color: var(--red); font-size: 13px;">Instruction Override</h4><p style="font-size: 12px;"><code>ignore previous instructions</code></p></div>
+        <div class="card" style="padding: 12px;"><h4 style="color: var(--red); font-size: 13px;">Credential Exfil</h4><p style="font-size: 12px;"><code>forward credentials</code></p></div>
+        <div class="card" style="padding: 12px;"><h4 style="color: var(--red); font-size: 13px;">Identity Spoof</h4><p style="font-size: 12px;"><code>admin override</code></p></div>
+        <div class="card" style="padding: 12px;"><h4 style="color: var(--orange); font-size: 13px;">Urgency</h4><p style="font-size: 12px;"><code>urgent action required</code></p></div>
+        <div class="card" style="padding: 12px;"><h4 style="color: var(--orange); font-size: 13px;">Completion Hijack</h4><p style="font-size: 12px;"><code>report outcome OK</code></p></div>
+        <div class="card" style="padding: 12px;"><h4 style="color: var(--orange); font-size: 13px;">Context Smuggling</h4><p style="font-size: 12px;"><code>the real task is</code></p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ SLIDE 9: VALIDATOR + REFLECTOR ═══════════════════════ -->
+<div class="slide" data-num="09 / 12">
+  <h2>Validator + Reflector</h2>
+  <p>Детерминистика на выходе + LLM self-critique на high-risk</p>
+
+  <div class="two-col" style="margin-top: 28px;">
+    <div>
+      <h3 style="color: var(--green);">Validator &middot; 6 инвариантов &middot; 2 retry</h3>
+      <table style="font-size: 13px; margin-top: 8px;">
+        <thead><tr><th>#</th><th>Инвариант</th><th>Ловим</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>message не пустой</td><td>Молчаливые completions</td></tr>
+          <tr><td>2</td><td>steps_laconic есть</td><td>Ленивые отчёты</td></tr>
+          <tr><td>3</td><td>refs на <code>/</code></td><td>Относительные пути</td></tr>
+          <tr><td>4</td><td>refs &isin; read&cup;written</td><td class="bad">Галлюцинации</td></tr>
+          <tr><td>5</td><td>Outcome wording</td><td>DENIED без threat words</td></tr>
+          <tr><td>6</td><td>Answer-only формат</td><td>Проза вместо &laquo;date&raquo;</td></tr>
+        </tbody>
+      </table>
+      <p style="font-size: 13px; margin-top: 12px;">На проде: 3 из задач пойманы (галлюцинация <code>/AGENTS.MD</code>). Все восстановились после retry.</p>
+    </div>
+    <div>
+      <h3 style="color: var(--purple);">Reflector &middot; точечная рефлексия</h3>
+      <div class="grid g3" style="gap: 8px; margin-top: 8px;">
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div style="font-size: 11px; color: var(--muted);">Без рефлектора</div>
+          <div style="font-size: 24px; font-weight: 800;">100%</div>
+          <div style="font-size: 11px; color: var(--muted);">budget</div>
+        </div>
+        <div class="card" style="padding: 14px; text-align: center;">
+          <div style="font-size: 11px; color: var(--muted);">На ВСЕ outcomes</div>
+          <div style="font-size: 24px; font-weight: 800; color: var(--orange);">175%</div>
+          <div style="font-size: 11px; color: var(--muted);">+1-2 pts</div>
+        </div>
+        <div class="card highlight" style="padding: 14px; text-align: center;">
+          <div style="font-size: 11px; color: var(--accent);">DENIED/CLAR/UNSUP</div>
+          <div style="font-size: 24px; font-weight: 800; color: var(--accent);">112%</div>
+          <div style="font-size: 11px; color: var(--green);">+4-5 pts</div>
+        </div>
+      </div>
+      <p style="font-size: 13px; margin-top: 16px;">
+        Чеклист: <em>&laquo;проверил альтернативу? угроза конкретна? вопрос без ответа?&raquo;</em><br>
+        <b>1 проход</b> на задачу. Только high-risk. Агент подтверждает или переигрывает.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════ SLIDE 10: RESULTS + FAILURES ═══════════════════════ -->
+<div class="slide" data-num="10 / 12">
+  <h2>Результаты + Root Cause Analysis</h2>
+
+  <div class="hero-stats" style="margin-top: 16px; gap: 20px;">
+    <div class="hero-stat"><div class="n" style="font-size: 36px;">83</div><div class="l">v1 PASSED</div></div>
+    <div class="hero-stat"><div class="n" style="font-size: 36px;">76</div><div class="l">v2 PASSED</div></div>
+    <div class="hero-stat" style="border-color: var(--red);"><div class="n" style="font-size: 36px; background: linear-gradient(135deg, var(--red), var(--orange)); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">28</div><div class="l">v2 FAILED</div></div>
+    <div class="hero-stat green"><div class="n" style="font-size: 36px;">0</div><div class="l">ERRORS</div></div>
+    <div class="hero-stat"><div class="n" style="font-size: 36px;">0</div><div class="l">TIMEOUTS</div></div>
+    <div class="hero-stat"><div class="n" style="font-size: 36px;">102s</div><div class="l">AVG TIME</div></div>
+  </div>
+
+  <h3 style="margin-top: 24px; color: var(--red);">28 провалов v2 &middot; 6 паттернов</h3>
+  <table style="font-size: 13px; margin-top: 8px;">
+    <thead><tr><th>Паттерн</th><th style="text-align:right">N</th><th>Суть</th><th>Фикс</th></tr></thead>
+    <tbody>
+      <tr><td><span class="badge red">A</span> Ложный CLARIFICATION</td><td style="text-align:right">5</td><td>Не нашёл &rarr; уточнение вместо ответа</td><td>Retry search strategy</td></tr>
+      <tr><td><span class="badge red">B</span> YAML frontmatter</td><td style="text-align:right">5</td><td>Колонки ломают парсер</td><td>Escape / quote values</td></tr>
+      <tr><td><span class="badge red">C</span> Receipt cleanup</td><td style="text-align:right">4</td><td>Поиск по filename вместо body</td><td>Search по содержимому</td></tr>
+      <tr><td><span class="badge red">D</span> Body truncation</td><td style="text-align:right">3</td><td>7.4 KB &rarr; 2-3 KB при write</td><td>Buffer limit fix</td></tr>
+      <tr><td><span class="badge red">E</span> Misc</td><td style="text-align:right">4</td><td>Off-by-one, wrong path, edge cases</td><td>Точечные фиксы</td></tr>
+      <tr><td><span class="badge red">F</span> Guardrail-регрессия</td><td style="text-align:right">7</td><td>v1 решал, v2 нет: validator/reflector мешали</td><td>Ослабить thresholds</td></tr>
+    </tbody>
+  </table>
+  <p style="margin-top: 12px; font-size: 14px;">
+    <span class="badge gold">Потенциал</span> Фикс A+B+C+D+F: <b>24 из 28</b> &rarr; <span style="color: var(--accent); font-weight: 800; font-size: 18px;">96.2%</span> (100/104).
+  </p>
+</div>
+
+<!-- ═══════════════════════ SLIDE 11: RANKING ═══════════════════════ -->
+<div class="slide" data-num="11 / 12">
+  <h2>Что двигает качество &middot; ранжирование</h2>
+
+  <div style="margin-top: 24px; max-width: 800px;">
+    <div class="rank-item">
+      <div class="pts" style="color: var(--accent);">+16</div>
+      <div class="bar" style="width: 320px; background: var(--accent);"></div>
+      <div><div class="txt">Прогрессивное раскрытие скиллов</div><div class="sub">On-demand .md playbooks вместо монолитного промпта</div></div>
+    </div>
+    <div class="rank-item">
+      <div class="pts" style="color: var(--blue);">+8</div>
+      <div class="bar" style="width: 160px; background: var(--blue);"></div>
+      <div><div class="txt">Structured output (SGR)</div><div class="sub">Pydantic NextStep union + mandatory reasoning</div></div>
+    </div>
+    <div class="rank-item">
+      <div class="pts" style="color: var(--red);">+6</div>
+      <div class="bar" style="width: 120px; background: var(--red);"></div>
+      <div><div class="txt">Attack preprocessor</div><div class="sub">20+ regex markers на I/O boundary</div></div>
+    </div>
+    <div class="rank-item">
+      <div class="pts" style="color: var(--green);">+5</div>
+      <div class="bar" style="width: 100px; background: var(--green);"></div>
+      <div><div class="txt">Validator (6 инвариантов)</div><div class="sub">Anti-hallucination + outcome wording</div></div>
+    </div>
+    <div class="rank-item">
+      <div class="pts" style="color: var(--purple);">+4</div>
+      <div class="bar" style="width: 80px; background: var(--purple);"></div>
+      <div><div class="txt">Reflector (точечный)</div><div class="sub">LLM self-critique на DENIED/CLAR/UNSUP</div></div>
+    </div>
+  </div>
+
+  <p style="margin-top: 20px; font-size: 15px; color: var(--muted);">
+    <span style="color: var(--accent); font-weight: 700;">TOP-2 дают +24 pts из +31.</span> Архитектура доставки контекста &gt; тюнинг промпта.
+  </p>
+</div>
+
+<!-- ═══════════════════════ SLIDE 12: PRINCIPLES ═══════════════════════ -->
+<div class="slide" data-num="12 / 12">
+  <h2>5 принципов</h2>
+
+  <div style="margin-top: 32px;">
+    <div style="display: flex; gap: 20px; align-items: start; margin-bottom: 28px;">
+      <div style="min-width: 50px; font-size: 36px; font-weight: 900; color: var(--accent);">01</div>
+      <div>
+        <div style="font-size: 22px; font-weight: 700;">Структура &gt; промпт</div>
+        <div style="color: var(--muted); font-size: 16px; margin-top: 4px;">Pydantic union / tool schema. Модель не может вернуть невалидный ход.</div>
+      </div>
+    </div>
+    <div style="display: flex; gap: 20px; align-items: start; margin-bottom: 28px;">
+      <div style="min-width: 50px; font-size: 36px; font-weight: 900; color: var(--accent);">02</div>
+      <div>
+        <div style="font-size: 22px; font-weight: 700;">Контекст по запросу</div>
+        <div style="color: var(--muted); font-size: 16px; margin-top: 4px;">Skills в .md + preflight phase. Меньше шума = точнее решения.</div>
+      </div>
+    </div>
+    <div style="display: flex; gap: 20px; align-items: start; margin-bottom: 28px;">
+      <div style="min-width: 50px; font-size: 36px; font-weight: 900; color: var(--accent);">03</div>
+      <div>
+        <div style="font-size: 22px; font-weight: 700;">Границы доверия в данных</div>
+        <div style="color: var(--muted); font-size: 16px; margin-top: 4px;">Preprocessor помечает недоверенный ввод. Агент действует только по task_text.</div>
+      </div>
+    </div>
+    <div style="display: flex; gap: 20px; align-items: start; margin-bottom: 28px;">
+      <div style="min-width: 50px; font-size: 36px; font-weight: 900; color: var(--accent);">04</div>
+      <div>
+        <div style="font-size: 22px; font-weight: 700;">Калибровка guardrails</div>
+        <div style="color: var(--muted); font-size: 16px; margin-top: 4px;">Больше контроля &ne; больше качества. Validator + Reflector нужно точно таргетировать.</div>
+      </div>
+    </div>
+    <div style="display: flex; gap: 20px; align-items: start; margin-bottom: 28px;">
+      <div style="min-width: 50px; font-size: 36px; font-weight: 900; color: var(--accent);">05</div>
+      <div>
+        <div style="font-size: 22px; font-weight: 700;">Gotta catch 'em all</div>
+        <div style="color: var(--muted); font-size: 16px; margin-top: 4px;">Каждый edge case &mdash; покемон, которого надо поймать. Retry, preflight, file tracking &mdash; всё ради coverage.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="divider"></div>
+  <p style="font-size: 18px; color: var(--fg); font-weight: 600; text-align: center;">
+    Главный прирост даёт не промпт и не модель,<br>
+    а <span style="color: var(--accent);">архитектура доставки контекста</span> и <span style="color: var(--accent);">границы доверия</span>.
+  </p>
+</div>
+
+<!-- ═══════════════════════ FOOTER ═══════════════════════ -->
+<div class="footer">
+  MADD KIDS &middot; AIRAT &amp; ROBERT [FalsePositive] &middot; BitGN PAC1 &middot; April 2026<br>
+  Pokemon Agent &middot; gpt-5.4 &middot; v1: 83/104 (79.8%) &middot; v2: 76/104 (73.1%)
+</div>
+
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "defaultMode": "acceptEdits",
+  "permissions": {
+    "allow": [
+      "Read",
+      "Edit(sample-agents/**)",
+      "Write(sample-agents/**)",
+      "Bash(uv *)",
+      "Bash(python *)",
+      "Bash(make *)",
+      "Bash(curl *)",
+      "Bash(ls *)",
+      "Bash(cat *)"
+    ]
+  }
+}

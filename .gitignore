@@ -1,0 +1,10 @@
+.env
+.env.*
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+.DS_Store
+runs/
+**/runs/
